@@ -486,7 +486,7 @@ class MedBoxProvider extends ChangeNotifier {
     if (_lastCheckedMinute != minuteKey) {
       _lastCheckedMinute = minuteKey;
       for (final slot in _slots) {
-        if (slot.scheduledTimes.any(
+        if (!slot.needsRefill && slot.scheduledTimes.any(
           (t) => t.trim().toUpperCase() == nowFormatted.toUpperCase(),
         )) {
           _dueStartTime[slot.slotNumber] = now;

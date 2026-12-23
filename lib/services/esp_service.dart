@@ -84,8 +84,10 @@ class EspService {
   Future<void> syncSchedules(List<MedicineSlot> slots) async {
     final Map<String, List<String>> payload = {};
     for (final slot in slots) {
-      payload['slot${slot.slotNumber}'] =
-          slot.scheduledTimes.map(_to24Hour).toList();
+      // If slot needs refill, send empty list so the RTC does not alarm!
+      payload['slot${slot.slotNumber}'] = slot.needsRefill
+          ? []
+          : slot.scheduledTimes.map(_to24Hour).toList();
     }
     try {
       await http

@@ -17,7 +17,7 @@ class DrugApiService {
     if (clean.isEmpty) return [];
 
     // Map common local names (like Panadol) to their FDA active ingredient
-    final searchTerm = clean.contains('panadol') ? 'acetaminophen' : clean;
+    final searchTerm = clean.contains('panadol') ? 'acetaminophen' : clean  ;
 
     // Quote multi-word searches (like "vitamin d") so OpenFDA treats them as one phrase!
     final String fdaQuery = searchTerm.contains(' ')

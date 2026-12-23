@@ -10,7 +10,7 @@ class FirebaseService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   User? get currentUser => _auth.currentUser;
-  String? get uid => _auth.currentUser?.uid;
+  String? get uid => _auth.currentUser?.uid; 
 
   // -------------------- AUTHENTICATION --------------------
 

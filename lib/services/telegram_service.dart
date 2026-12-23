@@ -15,10 +15,10 @@ class TelegramVerifyResult {
 
 class TelegramService {
   static const String botToken = String.fromEnvironment(
-    'TELEGRAM_BOT_TOKEN',
+    '9285719486:AAHp-3EpWb31CqcXBHNUB5i1akWpoqKcwyA',
     defaultValue: '',
   );
-  static const String botUsername = '@SmartMedBoxAssistantBot'; // Optional display hint
+  static const String botUsername = '@SmartMedBoxAssistantBot'; 
 
   static String get _baseUrl => 'https://api.telegram.org/bot$botToken';
 

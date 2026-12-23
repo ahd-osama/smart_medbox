@@ -95,6 +95,10 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
       (s) => s.slotNumber == widget.slotNumber,
     );
 
+    final currentPillCount = int.tryParse(_pillCountCtrl.text) ?? slot.pillCount;
+    final pillNum = int.tryParse(_pillCountCtrl.text.trim()) ?? 0;
+    final bool isEmpty = pillNum <= 0;
+
     return Scaffold(
       appBar: AppBar(title: Text('Slot ${widget.slotNumber} Settings')),
       body: SingleChildScrollView(
@@ -102,6 +106,34 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Empty Warning Banner
+            if (isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.statusDanger.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.statusDanger.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, color: AppTheme.statusDanger),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Compartment is EMPTY. Alarms are paused. Refill pills below to unlock settings.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.statusDanger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // Medicine & Dosage Card
             Card(
               child: Padding(
@@ -109,147 +141,167 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Medicine',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textDark,
+                    IgnorePointer(
+                      ignoring: isEmpty,
+                      child: Opacity(
+                        opacity: isEmpty ? 0.45 : 1.0,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Medicine',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textDark,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            DrugSearchField(
+                              controller: _nameCtrl,
+                              onDrugSelected: (drug) {
+                                setState(() => _selectedDrugInfo = drug);
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            const Text(
+                              'Doses per day',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            SegmentedButton<int>(
+                              segments: const [
+                                ButtonSegment(value: 1, label: Text('1x / day')),
+                                ButtonSegment(value: 2, label: Text('2x / day')),
+                                ButtonSegment(value: 3, label: Text('3x / day')),
+                              ],
+                              selected: {_frequencyPerDay},
+                              onSelectionChanged: (val) {
+                                setState(() {
+                                  _frequencyPerDay = val.first;
+                                  _syncTimesCount(_frequencyPerDay);
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            const Text(
+                              'Meal Timing',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _mealOptions.map((option) {
+                                final selected = _mealInstruction == option;
+                                return ChoiceChip(
+                                  label: Text(option),
+                                  selected: selected,
+                                  selectedColor: AppTheme.primaryTeal.withValues(alpha: 0.16),
+                                  labelStyle: TextStyle(
+                                    color: selected ? AppTheme.primaryTeal : AppTheme.textDark,
+                                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                                  ),
+                                  onSelected: (_) => setState(() => _mealInstruction = option),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 18),
+                            const Text(
+                              'Dose Times',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 12),
+                            ...List.generate(_frequencyPerDay, (index) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: InkWell(
+                                  onTap: () => _pickTimeAt(index),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: InputDecorator(
+                                    decoration: InputDecoration(
+                                      labelText: 'Dose ${index + 1} Time',
+                                      prefixIcon: const Icon(Icons.schedule_rounded),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          _scheduledTimes[index],
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const Text(
+                                          'Edit',
+                                          style: TextStyle(
+                                            color: AppTheme.primaryTeal,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    DrugSearchField(
-                      controller: _nameCtrl,
-                      onDrugSelected: (drug) {
-                        setState(() => _selectedDrugInfo = drug);
-                      },
-                    ),
-                    const SizedBox(height: 20),
 
-                    // Frequency Selector (1x, 2x, 3x)
+                    const SizedBox(height: 16),
                     const Text(
-                      'Doses Per Day',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      'Stock',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
-                    SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 1, label: Text('1x / day')),
-                        ButtonSegment(value: 2, label: Text('2x / day')),
-                        ButtonSegment(value: 3, label: Text('3x / day')),
-                      ],
-                      selected: {_frequencyPerDay},
-                      onSelectionChanged: (val) {
-                        setState(() {
-                          _frequencyPerDay = val.first;
-                          _syncTimesCount(_frequencyPerDay);
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 18),
 
-                    // Meal Instruction Chips
-                    const Text(
-                      'Meal Timing',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _mealOptions.map((option) {
-                        final selected = _mealInstruction == option;
-                        return ChoiceChip(
-                          label: Text(option),
-                          selected: selected,
-                          selectedColor: AppTheme.primaryTeal.withValues(alpha: 0.16),
-                          labelStyle: TextStyle(
-                            color: selected ? AppTheme.primaryTeal : AppTheme.textDark,
-                            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                          ),
-                          onSelected: (_) => setState(() => _mealInstruction = option),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Dynamic Dose Time Pickers (1, 2, or 3)
-                    const Text(
-                      'Dose Times',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 18),
-                    ...List.generate(_frequencyPerDay, (index) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: InkWell(
-                          onTap: () => _pickTimeAt(index),
-                          borderRadius: BorderRadius.circular(12),
-                          child: InputDecorator(
-                            decoration: InputDecoration(
-                              labelText: 'Dose ${index + 1} Time',
-                              prefixIcon: const Icon(Icons.schedule_rounded),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  _scheduledTimes[index],
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const Text(
-                                  'Edit',
-                                  style: TextStyle(
-                                    color: AppTheme.primaryTeal,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                    // Pill count & Refill ALWAYS active so the user can refill!
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _pillCountCtrl,
+                              keyboardType: TextInputType.number,
+                              onChanged: (val) {
+                                setState(() {});
+                              },
+                              decoration: const InputDecoration(
+                                labelText: 'Pills Inside Slot',
+                                prefixIcon: Icon(Icons.numbers_rounded),
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 10),
-
-                    // Pill Count / Refill
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _pillCountCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Pills Inside Slot',
-                              prefixIcon: Icon(Icons.numbers_rounded),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              side: const BorderSide(color: AppTheme.borderLight),
                             ),
+                            onPressed: () {
+                              final current = int.tryParse(_pillCountCtrl.text.trim()) ?? 0;
+                              setState(() {
+                                _pillCountCtrl.text = '${current + 10}'; // Unlocks instantly!
+                              });
+                            },
+                            icon: const Icon(Icons.add),
+                            label: const Text('+10 Refill'),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                       style: OutlinedButton.styleFrom(
-                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                         shape: RoundedRectangleBorder(
-                           borderRadius: BorderRadius.circular(12),
-                         ),
-                         side: const BorderSide(color: AppTheme.borderLight),
-                       ),
-                       onPressed: () {final current = int.tryParse(_pillCountCtrl.text) ?? 0;
-                            _pillCountCtrl.text = '${current + 10}';},
-                       icon: const Icon(Icons.add),
-                       label: const Text('+10 Refill'),
-                     ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
 
-            // FDA Drug Information & Warnings Card
             if (_selectedDrugInfo != null &&
                 (_selectedDrugInfo!.purpose.isNotEmpty ||
                     _selectedDrugInfo!.warnings.isNotEmpty)) ...[
@@ -297,40 +349,59 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Hardware Test Tools (Collapsed cleanly)
-            Card(
-              child: ExpansionTile(
-                title: const Text(
-                  'Hardware Test Tools (Simulation)',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            // Simulation tools locked when empty
+            IgnorePointer(
+              ignoring: isEmpty,
+              child: Opacity(
+                opacity: isEmpty ? 0.45 : 1.0,
+                child: Card(
+                  child: ExpansionTile(
+                    title: const Text(
+                      'Hardware Test Tools (Simulation)',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      slot.isEmptyIr ? 'IR Sensor: Empty' : 'IR Sensor: Pills Detected',
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                    ),
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.sensor_door_outlined, color: AppTheme.primaryTeal),
+                        title: const Text('Simulate Lid Open (Auto-Decrement)'),
+                        onTap: () async {
+                          await provider.markDoseTaken(widget.slotNumber);
+                          if (!mounted) return;
+                          setState(() {
+                            _pillCountCtrl.text =
+                                '${provider.slots.firstWhere((s) => s.slotNumber == widget.slotNumber).pillCount}';
+                          });
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.alarm_rounded, color: AppTheme.primaryTeal),
+                        title: const Text('Simulate Dose Alarm (LED + Buzzer)'),
+                        onTap: () => provider.triggerScheduledReminder(widget.slotNumber),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.sensors_rounded, color: AppTheme.statusWarning),
+                        title: const Text('Toggle IR Empty Sensor (TCRT5000)'),
+                        onTap: () {
+                          provider.toggleIrEmptySensor(widget.slotNumber);
+                          setState(() {
+                            _pillCountCtrl.text =
+                                '${provider.slots.firstWhere((s) => s.slotNumber == widget.slotNumber).pillCount}';
+                          });
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.notification_important_outlined,
+                            color: AppTheme.statusDanger),
+                        title: const Text('Simulate Missed → Alert Family Contact'),
+                        onTap: () => provider.escalateMissedDose(widget.slotNumber),
+                      ),
+                    ],
+                  ),
                 ),
-                subtitle: Text(
-                  slot.isEmptyIr ? 'IR Sensor: Empty' : 'IR Sensor: Pills Detected',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
-                ),
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.sensor_door_outlined, color: AppTheme.primaryTeal),
-                    title: const Text('Simulate Lid Open (Auto-Decrement)'),
-                    onTap: () async {
-                      await provider.markDoseTaken(widget.slotNumber);
-                      if (!mounted) return;
-                      _pillCountCtrl.text =
-                          '${provider.slots.firstWhere((s) => s.slotNumber == widget.slotNumber).pillCount}';
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.alarm_rounded, color: AppTheme.primaryTeal),
-                    title: const Text('Simulate Dose Alarm (LED + Buzzer)'),
-                    onTap: () => provider.triggerScheduledReminder(widget.slotNumber),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.notification_important_outlined,
-                        color: AppTheme.statusDanger),
-                    title: const Text('Simulate Missed → Alert Family Contact'),
-                    onTap: () => provider.escalateMissedDose(widget.slotNumber),
-                  ),
-                ],
               ),
             ),
           ],
