@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "352869669568",
+    "project_id": "smart-medbox-1549b",
+    "storage_bucket": "smart-medbox-1549b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:352869669568:android:60fc333e015fafc6f6ab25",
+        "android_client_info": {
+          "package_name": "com.example.smart_medbox"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "352869669568-lkuimkdo2c4k0f856e9lo0fp5mhn1tq8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApXgG946aD1M7lb6wNt-rD7X5I3PE8maE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "352869669568-lkuimkdo2c4k0f856e9lo0fp5mhn1tq8.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "352869669568-9ia9ceqeivtffkg5qv0e19pp5ge6krpf.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.smartMedbox"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
